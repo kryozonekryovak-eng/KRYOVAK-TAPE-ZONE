@@ -50,17 +50,23 @@ public:
     bool isDeckLooping(int deck) const;
 
     std::shared_ptr<juce::AudioBuffer<float>> getDeckSample(int deck) const;
-
     juce::String getDeckFileName(int deck) const;
+
+    // TAPE SPEED CONTROLS
+    void setDeckSpeed(int deck, double speed);
+    double getDeckSpeed(int deck) const;
 
 private:
     static constexpr int numberOfDecks = 4;
 
     std::array<std::shared_ptr<juce::AudioBuffer<float>>, numberOfDecks> samples;
+
     std::array<std::atomic<bool>, numberOfDecks> playing;
     std::array<std::atomic<bool>, numberOfDecks> looping;
     std::array<std::atomic<bool>, numberOfDecks> resetPosition;
+
     std::array<std::atomic<double>, numberOfDecks> sourceRates;
+    std::array<std::atomic<double>, numberOfDecks> speedMultipliers;
 
     std::array<double, numberOfDecks> playbackPositions {};
     std::array<juce::String, numberOfDecks> fileNames;
