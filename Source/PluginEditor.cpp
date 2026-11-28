@@ -35,9 +35,100 @@ TAPEZONEAudioProcessorEditor::TAPEZONEAudioProcessorEditor(
     };
 
     addAndMakeVisible(themeSelector);
+
+    const juce::Colour buttonColour(25, 35, 48);
+    const juce::Colour buttonText(100, 225, 255);
+
+    for (int i = 0; i < 4; ++i)
+    {
+        loadButtons[i] = std::make_unique<juce::TextButton>("LOAD");
+        playButtons[i] = std::make_unique<juce::TextButton>("PLAY");
+        stopButtons[i] = std::make_unique<juce::TextButton>("STOP");
+        loopButtons[i] = std::make_unique<juce::TextButton>("LOOP");
+
+        addAndMakeVisible(*loadButtons[i]);
+        addAndMakeVisible(*playButtons[i]);
+        addAndMakeVisible(*stopButtons[i]);
+        addAndMakeVisible(*loopButtons[i]);
+
+        loadButtons[i]->setColour(
+            juce::TextButton::buttonColourId, buttonColour);
+        playButtons[i]->setColour(
+            juce::TextButton::buttonColourId, buttonColour);
+        stopButtons[i]->setColour(
+            juce::TextButton::buttonColourId, buttonColour);
+        loopButtons[i]->setColour(
+            juce::TextButton::buttonColourId, buttonColour);
+
+        loadButtons[i]->setColour(
+            juce::TextButton::textColourOffId, buttonText);
+        playButtons[i]->setColour(
+            juce::TextButton::textColourOffId, juce::Colours::lime);
+        stopButtons[i]->setColour(
+            juce::TextButton::textColourOffId, juce::Colours::white);
+        loopButtons[i]->setColour(
+            juce::TextButton::textColourOffId, juce::Colours::orange);
+
+        loadButtons[i]->onClick = [this, i]
+        {
+            loadDeck(i);
+        };
+
+        playButtons[i]->onClick = [this, i]
+        {
+            audioProcessor.playDeck(i);
+            repaint();
+        };
+
+        stopButtons[i]->onClick = [this, i]
+        {
+            audioProcessor.stopDeck(i);
+            repaint();
+        };
+
+        loopButtons[i]->setClickingTogglesState(true);
+        loopButtons[i]->setToggleState(false,
+            juce::dontSendNotification);
+
+        loopButtons[i]->onClick = [this, i]
+        {
+            audioProcessor.setDeckLooping(
+                i, loopButtons[i]->getToggleState());
+        };
+    }
+
+    startTimerHz(15);
 }
 
 TAPEZONEAudioProcessorEditor::~TAPEZONEAudioProcessorEditor() = default;
+
+void TAPEZONEAudioProcessorEditor::loadDeck(int deck)
+{
+    if (deck < 0 || deck >= 4)
+        return;
+
+    fileChoosers[deck] = std::make_unique<juce::FileChooser>(
+        "Load audio into TAPEZONE deck",
+        juce::File{},
+        "*.wav;*.aiff;*.aif;*.flac;*.ogg");
+
+    fileChoosers[deck]->launchAsync(
+        juce::FileBrowserComponent::openMode |
+        juce::FileBrowserComponent::canSelectFiles,
+        [this, deck](const juce::FileChooser& chooser)
+        {
+            const auto file = chooser.getResult();
+
+            if (file.existsAsFile())
+            {
+                if (audioProcessor.loadSample(deck, file))
+                {
+                    audioProcessor.stopDeck(deck);
+                    repaint();
+                }
+            }
+        });
+}
 
 void TAPEZONEAudioProcessorEditor::setTheme(int theme)
 {
@@ -47,8 +138,6 @@ void TAPEZONEAudioProcessorEditor::setTheme(int theme)
 
 void TAPEZONEAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    auto bounds = getLocalBounds().toFloat();
-
     juce::Colour background;
     juce::Colour chassis;
     juce::Colour accent;
@@ -56,56 +145,56 @@ void TAPEZONEAudioProcessorEditor::paint(juce::Graphics& g)
 
     switch (currentTheme)
     {
-        case 0: // LION FUR
+        case 0:
             background = juce::Colour(48, 30, 15);
             chassis = juce::Colour(91, 59, 30);
             accent = juce::Colour(255, 190, 75);
             secondary = juce::Colour(190, 125, 48);
             break;
 
-        case 1: // PANTHER FUR
+        case 1:
             background = juce::Colour(5, 5, 9);
             chassis = juce::Colour(25, 27, 34);
             accent = juce::Colour(160, 120, 255);
             secondary = juce::Colour(65, 75, 100);
             break;
 
-        case 2: // CHEETAH
+        case 2:
             background = juce::Colour(75, 48, 20);
             chassis = juce::Colour(115, 79, 35);
             accent = juce::Colour(255, 205, 70);
             secondary = juce::Colour(35, 24, 15);
             break;
 
-        case 3: // LIONESS FUR
+        case 3:
             background = juce::Colour(80, 57, 34);
             chassis = juce::Colour(125, 92, 56);
             accent = juce::Colour(255, 215, 145);
             secondary = juce::Colour(190, 145, 90);
             break;
 
-        case 4: // TEDDY BEARS
+        case 4:
             background = juce::Colour(91, 55, 37);
             chassis = juce::Colour(125, 78, 55);
             accent = juce::Colour(255, 190, 135);
             secondary = juce::Colour(190, 125, 95);
             break;
 
-        case 5: // BABY POLAR BEAR
+        case 5:
             background = juce::Colour(185, 215, 235);
             chassis = juce::Colour(225, 240, 250);
             accent = juce::Colour(55, 145, 220);
             secondary = juce::Colour(135, 190, 225);
             break;
 
-        case 6: // CARE BEARS
+        case 6:
             background = juce::Colour(95, 55, 140);
             chassis = juce::Colour(145, 85, 190);
             accent = juce::Colour(255, 115, 190);
             secondary = juce::Colour(100, 220, 245);
             break;
 
-        default: // FLUFFY GRIZZLY
+        default:
             background = juce::Colour(75, 48, 36);
             chassis = juce::Colour(125, 83, 61);
             accent = juce::Colour(255, 190, 145);
@@ -116,7 +205,8 @@ void TAPEZONEAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillAll(background);
 
     g.setColour(chassis);
-    g.fillRoundedRectangle(bounds.reduced(12.0f), 18.0f);
+    g.fillRoundedRectangle(
+        getLocalBounds().toFloat().reduced(12.0f), 18.0f);
 
     g.setColour(background.darker(0.5f));
     g.fillRoundedRectangle(25.0f, 22.0f, 1050.0f, 90.0f, 12.0f);
@@ -134,7 +224,7 @@ void TAPEZONEAudioProcessorEditor::paint(juce::Graphics& g)
 
     g.setColour(accent);
     g.setFont(juce::Font(15.0f, juce::Font::bold));
-    g.drawText("DR.KRYOVAK", 820, 48, 230, 30,
+    g.drawText("DR.KRYOVAK", 895, 48, 155, 30,
         juce::Justification::centredRight);
 
     const juce::Colour deckColours[] =
@@ -176,8 +266,20 @@ void TAPEZONEAudioProcessorEditor::paint(juce::Graphics& g)
             panel.toNearestInt().reduced(18, 10).removeFromTop(30),
             juce::Justification::centredLeft);
 
-        auto cassette = panel.reduced(45.0f, 65.0f);
-        cassette.setHeight(105.0f);
+        const auto fileName = audioProcessor.getDeckFileName(i);
+
+        g.setFont(juce::Font(11.0f));
+        g.setColour(accent);
+        g.drawText(
+            fileName.isEmpty() ? "NO TAPE LOADED" : fileName,
+            (int)panel.getX() + 18,
+            (int)panel.getY() + 39,
+            460, 18,
+            juce::Justification::centredLeft,
+            true);
+
+        auto cassette = panel.withSizeKeepingCentre(330.0f, 105.0f);
+        cassette.setY(panel.getY() + 65.0f);
 
         g.setColour(secondary);
         g.fillRoundedRectangle(cassette, 8.0f);
@@ -190,46 +292,109 @@ void TAPEZONEAudioProcessorEditor::paint(juce::Graphics& g)
         for (int reel = 0; reel < 2; ++reel)
         {
             const float reelX = cassette.getX()
-                + cassette.getWidth() * (reel == 0 ? 0.28f : 0.72f);
+                + cassette.getWidth() *
+                (reel == 0 ? 0.28f : 0.72f);
 
             g.setColour(background.darker(0.6f));
-            g.fillEllipse(reelX - 25.0f, reelY - 25.0f, 50.0f, 50.0f);
+            g.fillEllipse(
+                reelX - 25.0f, reelY - 25.0f, 50.0f, 50.0f);
 
             g.setColour(deckColours[i]);
-            g.drawEllipse(reelX - 25.0f, reelY - 25.0f, 50.0f, 50.0f, 2.0f);
+            g.drawEllipse(
+                reelX - 25.0f, reelY - 25.0f, 50.0f, 50.0f, 2.0f);
 
-            g.fillEllipse(reelX - 7.0f, reelY - 7.0f, 14.0f, 14.0f);
+            g.fillEllipse(
+                reelX - 7.0f, reelY - 7.0f, 14.0f, 14.0f);
         }
 
         auto waveform = panel.reduced(18.0f, 0.0f);
-        waveform.setY(panel.getBottom() - 75.0f);
-        waveform.setHeight(45.0f);
+        waveform.setY(panel.getBottom() - 78.0f);
+        waveform.setHeight(30.0f);
 
         g.setColour(background.darker(0.6f));
         g.fillRoundedRectangle(waveform, 5.0f);
 
         g.setColour(deckColours[i]);
 
-        for (int x = 0; x < 65; ++x)
+        auto sample = audioProcessor.getDeckSample(i);
+
+        if (sample != nullptr && sample->getNumSamples() > 0)
         {
-            const float centreY = waveform.getCentreY();
-            const float height = 5.0f
-                + std::abs(std::sin((float)x * 0.55f + (float)i))
-                * 15.0f;
+            const auto* data = sample->getReadPointer(0);
+            const int totalSamples = sample->getNumSamples();
 
-            const float px = waveform.getX()
-                + (float)x * waveform.getWidth() / 65.0f;
+            for (int x = 0; x < 150; ++x)
+            {
+                const int position = juce::jlimit(
+                    0, totalSamples - 1,
+                    x * totalSamples / 150);
 
-            g.drawLine(px, centreY - height,
-                px, centreY + height, 2.0f);
+                const float height =
+                    std::abs(data[position]) *
+                    waveform.getHeight() * 0.9f;
+
+                const float px = waveform.getX()
+                    + (float)x * waveform.getWidth() / 150.0f;
+
+                g.drawLine(
+                    px, waveform.getCentreY() - height,
+                    px, waveform.getCentreY() + height,
+                    1.5f);
+            }
+        }
+        else
+        {
+            for (int x = 0; x < 100; ++x)
+            {
+                const float height = 3.0f +
+                    std::abs(std::sin(
+                        (float)x * 0.55f + (float)i)) * 10.0f;
+
+                const float px = waveform.getX()
+                    + (float)x * waveform.getWidth() / 100.0f;
+
+                g.drawLine(
+                    px, waveform.getCentreY() - height,
+                    px, waveform.getCentreY() + height,
+                    1.5f);
+            }
         }
     }
-
-    g.setColour(background.darker(0.6f));
-    g.fillRoundedRectangle(30.0f, 735.0f, 1040.0f, 1.0f, 1.0f);
 }
 
 void TAPEZONEAudioProcessorEditor::resized()
 {
     themeSelector.setBounds(690, 48, 190, 30);
+
+    for (int i = 0; i < 4; ++i)
+    {
+        const int column = i % 2;
+        const int row = i / 2;
+
+        const int panelX = 30 + column * 525;
+        const int panelY = 135 + row * 295;
+
+        const int buttonWidth = 95;
+        const int buttonHeight = 27;
+        const int gap = 8;
+
+        const int totalWidth = buttonWidth * 4 + gap * 3;
+        const int startX = panelX + (505 - totalWidth) / 2;
+        const int buttonY = panelY + 235;
+
+        loadButtons[i]->setBounds(
+            startX, buttonY, buttonWidth, buttonHeight);
+
+        playButtons[i]->setBounds(
+            startX + buttonWidth + gap,
+            buttonY, buttonWidth, buttonHeight);
+
+        stopButtons[i]->setBounds(
+            startX + (buttonWidth + gap) * 2,
+            buttonY, buttonWidth, buttonHeight);
+
+        loopButtons[i]->setBounds(
+            startX + (buttonWidth + gap) * 3,
+            buttonY, buttonWidth, buttonHeight);
+    }
 }
