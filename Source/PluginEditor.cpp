@@ -8,6 +8,7 @@ TAPEZONEAudioProcessorEditor::TAPEZONEAudioProcessorEditor(
       audioProcessor(p)
 {
     setSize(1100, 760);
+}
 
     themeSelector.addItem("LION FUR", 1);
     themeSelector.addItem("PANTHER FUR", 2);
