@@ -16,6 +16,7 @@ TAPEZONEAudioProcessor::TAPEZONEAudioProcessor()
         looping[i].store(true);
         resetPosition[i].store(false);
         sourceRates[i].store(44100.0);
+        speedMultipliers[i].store(1.0);
     }
 }
 
@@ -89,7 +90,10 @@ void TAPEZONEAudioProcessor::processBlock(
         const int sampleLength = sample->getNumSamples();
         const int sampleChannels = sample->getNumChannels();
 
-        const double rate = sourceRates[deck].load() / currentSampleRate;
+        const double rate =
+            (sourceRates[deck].load() / currentSampleRate)
+            * speedMultipliers[deck].load();
+
         const bool shouldLoop = looping[deck].load();
 
         for (int i = 0; i < numberOfSamples; ++i)
@@ -107,7 +111,8 @@ void TAPEZONEAudioProcessor::processBlock(
                 }
             }
 
-            const int position = static_cast<int>(playbackPositions[deck]);
+            const int position =
+                static_cast<int>(playbackPositions[deck]);
 
             const int nextPosition = shouldLoop
                 ? (position + 1) % sampleLength
@@ -122,10 +127,14 @@ void TAPEZONEAudioProcessor::processBlock(
                     ? 0
                     : juce::jmin(channel, sampleChannels - 1);
 
-                const float first = sample->getSample(sourceChannel, position);
-                const float second = sample->getSample(sourceChannel, nextPosition);
+                const float first =
+                    sample->getSample(sourceChannel, position);
 
-                const float value = first + (second - first) * fraction;
+                const float second =
+                    sample->getSample(sourceChannel, nextPosition);
+
+                const float value =
+                    first + (second - first) * fraction;
 
                 buffer.addSample(channel, i, value * 0.25f);
             }
@@ -135,7 +144,8 @@ void TAPEZONEAudioProcessor::processBlock(
     }
 }
 
-bool TAPEZONEAudioProcessor::loadSample(int deck, const juce::File& file)
+bool TAPEZONEAudioProcessor::loadSample(
+    int deck, const juce::File& file)
 {
     if (deck < 0 || deck >= numberOfDecks || !file.existsAsFile())
         return false;
@@ -156,8 +166,8 @@ bool TAPEZONEAudioProcessor::loadSample(int deck, const juce::File& file)
 
     const int length = static_cast<int>(reader->lengthInSamples);
 
-    auto newSample = std::make_shared<juce::AudioBuffer<float>>(
-        channels, length);
+    auto newSample =
+        std::make_shared<juce::AudioBuffer<float>>(channels, length);
 
     newSample->clear();
 
@@ -194,7 +204,8 @@ void TAPEZONEAudioProcessor::stopDeck(int deck)
     playing[deck].store(false);
 }
 
-void TAPEZONEAudioProcessor::setDeckLooping(int deck, bool shouldLoop)
+void TAPEZONEAudioProcessor::setDeckLooping(
+    int deck, bool shouldLoop)
 {
     if (deck < 0 || deck >= numberOfDecks)
         return;
@@ -235,6 +246,24 @@ juce::String TAPEZONEAudioProcessor::getDeckFileName(int deck) const
     return fileNames[deck];
 }
 
+// TAPE SPEED: 6.25% TO 400%
+void TAPEZONEAudioProcessor::setDeckSpeed(int deck, double speed)
+{
+    if (deck < 0 || deck >= numberOfDecks)
+        return;
+
+    speedMultipliers[deck].store(
+        juce::jlimit(0.0625, 4.0, speed));
+}
+
+double TAPEZONEAudioProcessor::getDeckSpeed(int deck) const
+{
+    if (deck < 0 || deck >= numberOfDecks)
+        return 1.0;
+
+    return speedMultipliers[deck].load();
+}
+
 bool TAPEZONEAudioProcessor::hasEditor() const { return true; }
 
 juce::AudioProcessorEditor* TAPEZONEAudioProcessor::createEditor()
@@ -242,7 +271,8 @@ juce::AudioProcessorEditor* TAPEZONEAudioProcessor::createEditor()
     return new TAPEZONEAudioProcessorEditor(*this);
 }
 
-void TAPEZONEAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
+void TAPEZONEAudioProcessor::getStateInformation(
+    juce::MemoryBlock& destData)
 {
     juce::ignoreUnused(destData);
 }
