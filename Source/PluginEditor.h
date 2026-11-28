@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include <JuceHeader.h>
@@ -25,7 +26,13 @@ private:
 
     std::array<std::unique_ptr<juce::FileChooser>, 4> fileChoosers;
 
+    // TAPEZONE THEME SELECTOR
+    juce::ComboBox themeSelector;
+
+    int currentTheme = 0;
+
     void loadDeck(int deck);
+    void setTheme(int theme);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(
         TAPEZONEAudioProcessorEditor)
