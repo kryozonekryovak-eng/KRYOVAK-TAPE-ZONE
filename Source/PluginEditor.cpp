@@ -11,8 +11,9 @@ TAPEZONEAudioProcessorEditor::TAPEZONEAudioProcessorEditor(
 
     themeSelector.addItem("LION FUR", 1);
     themeSelector.addItem("PANTHER FUR", 2);
+    themeSelector.addItem("LION FUR", 1);
+    themeSelector.addItem("PANTHER FUR", 2);
 }
-
     themeSelector.addItem("LION FUR", 1);
     themeSelector.addItem("PANTHER FUR", 2);
     themeSelector.addItem("CHEETAH", 3);
