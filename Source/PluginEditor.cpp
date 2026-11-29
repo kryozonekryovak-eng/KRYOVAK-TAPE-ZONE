@@ -8,8 +8,7 @@ TAPEZONEAudioProcessorEditor::TAPEZONEAudioProcessorEditor(
 {
     setSize(1100, 760);
 
-    themeSelector.addItem("LION FUR", 1);
-    themeSelector.addItem("PANTHER FUR", 2);
+    themeSelector.addItem("CHEETAH", 3);
     themeSelector.addItem("CHEETAH", 3);
     themeSelector.addItem("THEME 4", 4); // rename: original name was not in the paste
     themeSelector.addItem("THEME 5", 5); // rename: original name was not in the paste
